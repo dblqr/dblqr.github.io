@@ -87,7 +87,6 @@ const STRINGS = {
         'input.groupLabel': 'Friend codes',
         'input.placeholder': 'e.g. ab12cd34',
         'input.label': 'Friend code {slot}',
-        'input.title': '8-character alphanumeric code',
     },
 
     ja: {
@@ -161,7 +160,6 @@ const STRINGS = {
         'input.groupLabel': 'フレンドコード',
         'input.placeholder': '例：ab12cd34',
         'input.label': 'フレンドコード {slot}',
-        'input.title': '8文字の英数字コード',
     },
 
     es: {
@@ -235,7 +233,6 @@ const STRINGS = {
         'input.groupLabel': 'Códigos de amigo',
         'input.placeholder': 'p. ej., ab12cd34',
         'input.label': 'Código de amigo {slot}',
-        'input.title': 'Código alfanumérico de 8 caracteres',
     },
 
     'pt-BR': {
@@ -309,7 +306,6 @@ const STRINGS = {
         'input.groupLabel': 'Códigos de amigo',
         'input.placeholder': 'ex.: ab12cd34',
         'input.label': 'Código de amigo {slot}',
-        'input.title': 'Código alfanumérico de 8 caracteres',
     },
 };
 

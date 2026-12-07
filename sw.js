@@ -9,7 +9,7 @@
 // Bump CACHE_NAME to drop old caches after a change to this file. For an
 // emergency rollback see sw-kill-switch.js.
 
-const CACHE_NAME = 'dblqr-v3';
+const CACHE_NAME = 'dblqr-v4';
 
 const SHELL_FILES = [
     './',
@@ -37,7 +37,8 @@ const SHELL_FILES = [
 self.addEventListener('install', (event) => {
     event.waitUntil((async () => {
         const cache = await caches.open(CACHE_NAME);
-        await cache.addAll(SHELL_FILES);
+        // cache: 'reload' skips the HTTP cache so the precache is never stale.
+        await cache.addAll(SHELL_FILES.map(url => new Request(url, { cache: 'reload' })));
         await self.skipWaiting();
     })());
 });
@@ -53,7 +54,9 @@ self.addEventListener('activate', (event) => {
 async function networkFirst(request) {
     const cache = await caches.open(CACHE_NAME);
     try {
-        const response = await fetch(request);
+        // cache: 'no-cache' revalidates with the server instead of trusting a
+        // possibly stale HTTP-cached copy.
+        const response = await fetch(request, { cache: 'no-cache' });
         if (response.ok) cache.put(request, response.clone());
         return response;
     } catch (error) {
