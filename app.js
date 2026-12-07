@@ -16,7 +16,7 @@ let scanLog = null;
 let dailySlot = null;
 let dailyQr = null;
 
-// slot index (0-based) -> { block, label, trigger, scanToggle, downloadButton, qr, code }
+// slot index (0-based) -> { block, label, trigger, scanToggle, qr, code }
 const qrCards = new Map();
 
 // --- Toast -----------------------------------------------------------------
@@ -105,30 +105,14 @@ function drawQr(qr, element, text) {
 
 // --- QR cards --------------------------------------------------------------
 
-function cardLabel(slot, code) {
-    return t('card.label', { slot: slot + 1, code });
-}
-
 function setCardCode(card, slot, code) {
     const qrData = DblTimestampHelper.buildQrData(code);
     card.code = code;
     drawQr(card.qr, card.trigger, qrData);
     card.block.dataset.qrData = qrData;
-    card.label.textContent = cardLabel(slot, code);
-}
-
-function downloadQr(slot) {
-    const card = qrCards.get(slot);
-    if (!card) return;
-    // Regenerate first so the image carries a fresh timestamp.
-    setCardCode(card, slot, card.code);
-    const canvas = card.trigger.querySelector('canvas');
-    if (!canvas) return;
-    const link = document.createElement('a');
-    link.href = canvas.toDataURL('image/png');
-    link.download = `friend-code-${slot + 1}-${card.code}.png`;
-    link.click();
-    showToast(t('toast.downloaded'));
+    // The title is the code itself; slot numbers are internal bookkeeping.
+    card.label.textContent = code;
+    card.trigger.setAttribute('aria-label', t('card.enlargeLabel', { code }));
 }
 
 function createCard(slot, code) {
@@ -141,7 +125,6 @@ function createCard(slot, code) {
     const trigger = document.createElement('button');
     trigger.type = 'button';
     trigger.className = 'qr-zoom-trigger';
-    trigger.setAttribute('aria-label', t('card.enlargeLabel', { slot: slot + 1 }));
     trigger.addEventListener('click', () => openZoom(slot));
 
     const scanToggle = document.createElement('button');
@@ -152,19 +135,13 @@ function createCard(slot, code) {
         if (card) setScanned(card.code, !isScanned(scanLog, card.code));
     });
 
-    const downloadButton = document.createElement('button');
-    downloadButton.type = 'button';
-    downloadButton.className = 'download-button';
-    downloadButton.textContent = t('card.download');
-    downloadButton.setAttribute('aria-label', t('card.downloadLabel', { slot: slot + 1 }));
-    downloadButton.addEventListener('click', () => downloadQr(slot));
 
     // Rendered at 600px and scaled down by CSS (--qr-size) so it stays sharp
     // on large screens.
     const qr = createQr(trigger, 600, DblTimestampHelper.buildQrData(code));
 
-    block.append(label, trigger, scanToggle, downloadButton);
-    const card = { block, label, trigger, scanToggle, downloadButton, qr, code };
+    block.append(label, trigger, scanToggle);
+    const card = { block, label, trigger, scanToggle, qr, code };
     setCardCode(card, slot, code);
     requestAnimationFrame(() => block.classList.add('visible'));
     return card;
@@ -210,9 +187,9 @@ function generateAllQRCodes() {
 
     const hasCodes = qrCards.size > 0;
     document.getElementById('empty-state').hidden = hasCodes;
-    document.getElementById('refresh-status').hidden = !hasCodes;
+    // One primary action per view: Start daily scans once codes exist.
+    document.body.classList.toggle('has-codes', hasCodes);
     secondsUntilRefresh = REFRESH_SECONDS;
-    renderCountdown();
     renderScanState();
     updateZoom();
     updateDaily();
@@ -221,21 +198,14 @@ function generateAllQRCodes() {
 
 // --- Auto refresh ----------------------------------------------------------
 
-function renderCountdown() {
-    document.getElementById('refresh-countdown').textContent =
-        t('refresh.countdown', { seconds: secondsUntilRefresh });
-}
-
 function startAutoRefresh() {
     clearInterval(refreshTickId);
     refreshTickId = setInterval(() => {
         if (rollOverDay()) renderScanState();
+        // Refreshes quietly: QR codes must stay fresh, but nobody needs to
+        // watch a countdown for it.
         secondsUntilRefresh--;
-        if (secondsUntilRefresh <= 0) {
-            generateAllQRCodes();
-        } else {
-            renderCountdown();
-        }
+        if (secondsUntilRefresh <= 0) generateAllQRCodes();
     }, 1000);
 }
 
@@ -268,7 +238,7 @@ function updateZoom() {
     const qrData = card.block.dataset.qrData;
     drawQr(zoomQr, document.getElementById('qr-zoom-code'), qrData);
     dialog.dataset.qrData = qrData;
-    document.getElementById('qr-zoom-label').textContent = cardLabel(zoomSlot, card.code);
+    document.getElementById('qr-zoom-label').textContent = card.code;
 }
 
 // --- Daily scans (Shenron/Porunga events) -----------------------------------
@@ -354,14 +324,13 @@ function openDaily() {
     showDailySlot(first);
 }
 
-// Show a slot in the daily view. The status line explains anything notable:
-// an explicit message, else a reminder that this code was already scanned.
-function showDailySlot(slot, message = '') {
+// Show a slot in the daily view, noting when the code was already scanned.
+function showDailySlot(slot) {
     dailySlot = slot;
     updateDaily();
     const card = qrCards.get(slot);
     document.getElementById('daily-status').textContent =
-        message || (card && isScanned(scanLog, card.code) ? t('daily.alreadyScanned') : '');
+        card && isScanned(scanLog, card.code) ? t('daily.alreadyScanned') : '';
 }
 
 // Keep the daily view's QR in sync with refreshes; move on if its code was
@@ -382,7 +351,7 @@ function updateDaily() {
     const qrData = card.block.dataset.qrData;
     drawQr(dailyQr, document.getElementById('daily-code'), qrData);
     dialog.dataset.qrData = qrData;
-    document.getElementById('daily-label').textContent = cardLabel(dailySlot, card.code);
+    document.getElementById('daily-label').textContent = card.code;
 }
 
 // The daily view always loops: Next and Skip move to the next unscanned code,
@@ -391,12 +360,10 @@ function dailyDone() {
     const card = qrCards.get(dailySlot);
     if (!card) return;
     const current = dailySlot;
-    const before = scanLog.codes.length;
     setScanned(card.code, true);
-    const reachedGoal = before < DAILY_GOAL && scanLog.codes.length >= DAILY_GOAL;
-    const message = reachedGoal ? t('daily.goalReached', { count: scanLog.codes.length }) : '';
+    // The progress meter shows when the goal is reached; no extra message.
     const next = nextDailySlot(getFriendCodes(), scanLog, current + 1, current);
-    showDailySlot(next === -1 ? current : next, message);
+    showDailySlot(next === -1 ? current : next);
 }
 
 function dailySkip() {
@@ -573,11 +540,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') refreshNow();
-    });
-
-    document.getElementById('manual-refresh').addEventListener('click', () => {
-        refreshNow();
-        showToast(t('toast.refreshed'));
     });
 
     document.getElementById('export-codes').addEventListener('click', () => {

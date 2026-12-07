@@ -12,11 +12,10 @@ Namco Entertainment.
 - Scan friend code QR codes using your device camera
 - Upload QR code screenshots when camera can't focus
 - Friend codes saved in browser localStorage
-- Auto-refreshes every 10 seconds in place (no flicker), with a countdown, and
+- Auto-refreshes quietly every 10 seconds in place (no flicker), and
   immediately when you return to the tab
 - Tap a QR code to enlarge it; the screen stays awake while codes are shown
-- Export/upload friend codes as .txt files
-- Download individual QR codes as PNG
+- Export/import friend codes as .txt files
 - Daily scan mode: step through codes one at a time, mark each as scanned,
   skip ones that fail; it always loops (unscanned codes first, then all of
   them again); progress (3 per day) resets with the game at 1:00 AM Pacific
@@ -199,16 +198,20 @@ Browser-only (no module.exports). Runs on `DOMContentLoaded`:
 7. Runs the daily scan dialog, which always loops (`nextDailySlot()` in
    daily.js): Scanned ✓ Next marks the code and moves on, Skip moves on without
    marking. Unscanned codes come first; once all are scanned it cycles through
-   every code. A status line notes "Daily goal reached" (once, at 3),
-   "Already scanned today ✓" for repeats, or that a single code is the only one
+   every code. The progress pills show when the goal is reached; a status
+   line notes "Already scanned today ✓" for repeats, or that a single code is
+   the only one
 8. Loads html5-qrcode on demand (`loadScannerLibrary()`) the first time the
    scanner opens, with a translated toast if it fails
 
-`generateAllQRCodes()` keeps one card per valid input slot, labelled by slot
-number. Existing cards are redrawn in place with `qr.makeCode()` so nothing
-flickers; the current payload is exposed as `data-qr-data` on each card. A
-one-second ticker drives the "Refreshing in Ns" countdown and regenerates at
-zero; `visibilitychange` regenerates immediately when the tab becomes visible.
+`generateAllQRCodes()` keeps one card per valid input slot, titled with the
+code itself (slot numbers are internal). Existing cards are redrawn in place
+with `qr.makeCode()` so nothing flickers; the current payload is exposed as
+`data-qr-data` on each card. A silent one-second ticker regenerates every 10
+seconds (and rolls the game day over); `visibilitychange` regenerates
+immediately when the tab becomes visible. There is no visible countdown and no
+download: QR images carry a timestamp and go stale, so the live page is the
+only source.
 While any card is shown the page holds a screen wake lock (where supported).
 QR codes render at 600px and are scaled by the `--qr-size` CSS variable (200px,
 up to 300px on screens 1200px and wider). Scanned cards have their QR image
@@ -230,8 +233,7 @@ Structure:
   links), a "Friend codes" `<h2>` with a "Clear all" link button, the
   friend-code `<fieldset>` (visually hidden `<legend>`, one visible `<label>`
   per input; six per row on wide screens, three on tablets, two on phones,
-  aligned with the QR grid), the countdown with a "Refresh now" link button,
-  the QR cards (`<section>` with a visually hidden `<h2>`;
+  aligned with the QR grid), the QR cards (`<section>` with a visually hidden `<h2>`;
   each card's title is an `<h3>`), and How It Works (a `<details>` with its
   `<h2>` in the `<summary>`: open on a first visit, folded afterwards via
   `localStorage.howItWorksSeen`)
@@ -248,6 +250,22 @@ explicit `type`. Code inputs carry `minlength`/`maxlength`/`pattern` so native
 validity matches the on-page invalid outline, and the daily reset time is a
 `<time datetime>` element. The unit tests validate each built page with html-validate
 (`html-validate:recommended`, no exceptions).
+
+### Visual restraint
+
+The UI follows the "LLM UI smells" audit: every visual element must orient the
+user, communicate state, or reduce friction.
+
+- One blue primary button per view: Scan QR Codes on an empty page, Start
+  daily scans once codes exist (`body.has-codes`). Export, Import, and Mark
+  scanned are secondary/outlined.
+- No hint text repeating a button, no exclamation marks in copy, no slot
+  numbers in titles, no ticking countdown, no card shadows or hover lifts;
+  How It Works is plain text. Badges and color only mark real state (scanned,
+  progress).
+- Unit tests forbid exclamation marks in every language and check that removed
+  strings stay removed; e2e tests check shadows, the single primary, and the
+  short How It Works.
 
 ### Security (OWASP HTML5 cheat sheet)
 
@@ -409,7 +427,7 @@ by [playwright.config.js](playwright.config.js)). Set `BASE_URL` to run the suit
 against an already-running or deployed site instead.
 
 The suite covers page load, QR generation and in-place refresh (using
-Playwright's fake clock for the countdown), localStorage persistence and
+Playwright's fake clock for the 10-second refresh), localStorage persistence and
 corruption, export/upload of `.txt` files, paste, clear with undo, toasts, the
 enlarged view, wake lock, accessibility labels, dark mode, the consent banner,
 daily scan mode (including the 1:00 AM Pacific reset, using the fake clock),

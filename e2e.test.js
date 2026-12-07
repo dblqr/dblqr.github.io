@@ -114,7 +114,7 @@ test.describe('QR code generation', () => {
     const canvas = block.first().locator('canvas');
     await expect(canvas).toBeAttached();
     const label = block.first().locator('.card-label');
-    await expect(label).toHaveText('Friend Code 1: abcd1234');
+    await expect(label).toHaveText('abcd1234');
   });
 
   test('empty state hides when a code is entered', async ({ page }) => {
@@ -132,12 +132,12 @@ test.describe('QR code generation', () => {
     await fillCode(page, 5, 'ffffffff');
     const blocks = page.locator('.qr-display > div.visible');
     await expect(blocks).toHaveCount(6);
-    await expect(blocks.nth(0).locator('.card-label')).toHaveText('Friend Code 1: aaaaaaaa');
-    await expect(blocks.nth(1).locator('.card-label')).toHaveText('Friend Code 2: bbbbbbbb');
-    await expect(blocks.nth(2).locator('.card-label')).toHaveText('Friend Code 3: cccccccc');
-    await expect(blocks.nth(3).locator('.card-label')).toHaveText('Friend Code 4: dddddddd');
-    await expect(blocks.nth(4).locator('.card-label')).toHaveText('Friend Code 5: eeeeeeee');
-    await expect(blocks.nth(5).locator('.card-label')).toHaveText('Friend Code 6: ffffffff');
+    await expect(blocks.nth(0).locator('.card-label')).toHaveText('aaaaaaaa');
+    await expect(blocks.nth(1).locator('.card-label')).toHaveText('bbbbbbbb');
+    await expect(blocks.nth(2).locator('.card-label')).toHaveText('cccccccc');
+    await expect(blocks.nth(3).locator('.card-label')).toHaveText('dddddddd');
+    await expect(blocks.nth(4).locator('.card-label')).toHaveText('eeeeeeee');
+    await expect(blocks.nth(5).locator('.card-label')).toHaveText('ffffffff');
   });
 });
 
@@ -263,25 +263,10 @@ test.describe('Clear', () => {
     await expect(page.locator('#empty-state')).toBeVisible();
     await expect(page.locator('.qr-display > div')).toHaveCount(0);
     await expect(page.locator('#toast')).toHaveClass(/show/);
-    await expect(page.locator('#toast')).toContainText('Friend codes cleared!');
+    await expect(page.locator('#toast')).toContainText(STRINGS.en['toast.cleared']);
 
     const stored = await page.evaluate(() => localStorage.getItem('friendCodes'));
     expect(stored).toBeNull();
-  });
-});
-
-// ---------------------------------------------------------------------------
-// 7. Manual refresh
-// ---------------------------------------------------------------------------
-test.describe('Manual refresh', () => {
-  test('shows toast on click', async ({ page }) => {
-    // "Refresh now" lives in the countdown, which only shows when there are codes.
-    await fillCode(page, 0, 'abcd1234');
-    await page.locator('.qr-display > div.visible').first().waitFor();
-    await page.locator('#manual-refresh').click();
-    const toast = page.locator('#toast');
-    await expect(toast).toHaveClass(/show/);
-    await expect(toast).toHaveText('QRs refreshed!');
   });
 });
 
@@ -447,7 +432,7 @@ test.describe('Scanner dialog', () => {
         mimeType: 'image/png',
         buffer: Buffer.from([0x89, 0x50, 0x4e, 0x47]),
       });
-      await expect(customPage.locator('#scanner-status')).toHaveText(/scanned/i);
+      await expect(customPage.locator('#scanner-status')).toHaveText(translate('en', 'scanner.scannedNext', { count: i + 1 }));
     }
 
     await customPage.locator('#scanner-close').click();
@@ -534,7 +519,7 @@ test.describe('QR refresh', () => {
     await card.evaluate(el => { el.dataset.marker = 'original'; });
 
     await page.waitForTimeout(5);
-    await page.locator('#manual-refresh').click();
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
 
     await expect(page.locator('.qr-display > div[data-marker="original"]')).toHaveCount(1);
     await expect(page.locator('.qr-display > div')).toHaveCount(1);
@@ -542,7 +527,7 @@ test.describe('QR refresh', () => {
     expect(await qrDataOf(page)).toMatch(/^4,abcd1234[B-T]+$/);
   });
 
-  test('auto refresh every 10 seconds keeps the same card and shows a countdown', async ({ page }) => {
+  test('auto refresh every 10 seconds keeps the same card', async ({ page }) => {
     await page.clock.install();
     await page.reload();
     await fillCode(page, 0, 'abcd1234');
@@ -552,18 +537,11 @@ test.describe('QR refresh', () => {
     await card.evaluate(el => { el.dataset.marker = 'original'; });
     const before = await qrDataOf(page);
 
-    await expect(page.locator('#refresh-countdown')).toHaveText('Refreshing in 10s');
-    await page.clock.runFor(3000);
-    await expect(page.locator('#refresh-countdown')).toHaveText('Refreshing in 7s');
-
-    await page.clock.runFor(7000);
-    await expect(page.locator('#refresh-countdown')).toHaveText('Refreshing in 10s');
+    await page.clock.runFor(9000);
+    expect(await qrDataOf(page)).toBe(before);
+    await page.clock.runFor(1500);
     await expect(page.locator('.qr-display > div[data-marker="original"]')).toHaveCount(1);
     expect(await qrDataOf(page)).not.toBe(before);
-  });
-
-  test('countdown is hidden when there are no codes', async ({ page }) => {
-    await expect(page.locator('#refresh-countdown')).toBeHidden();
   });
 
   test('returning to the tab refreshes QR codes immediately', async ({ page }) => {
@@ -592,10 +570,10 @@ test.describe('Friend code inputs', () => {
     await expect(page.locator('#friend-code-form input').first()).toHaveAttribute('aria-invalid', 'false');
   });
 
-  test('QR label uses the input slot number', async ({ page }) => {
+  test('QR card title is the code itself', async ({ page }) => {
     await fillCode(page, 1, 'bbbbbbbb');
     const card = page.locator('.qr-display > div.visible').first();
-    await expect(card.locator('.card-label')).toHaveText('Friend Code 2: bbbbbbbb');
+    await expect(card.locator('.card-label')).toHaveText('bbbbbbbb');
   });
 
   test('inputs disable autocapitalize, autocomplete, and spellcheck, and are labelled', async ({ page }) => {
@@ -667,7 +645,7 @@ test.describe('Robustness and recovery', () => {
     await fillCode(page, 0, 'keepcode');
     await page.locator('.qr-display > div.visible').first().waitFor();
     await uploadCodesFile(page, 'nope\nbad!!bad');
-    await expect(page.locator('#toast')).toHaveText('No valid friend codes found in file');
+    await expect(page.locator('#toast')).toHaveText(STRINGS.en['toast.noValidInFile']);
     await expect(page.locator('#friend-code-form input').first()).toHaveValue('keepcode');
   });
 
@@ -700,7 +678,7 @@ test.describe('Showing QR codes', () => {
 
     const zoom = page.locator('#qr-zoom');
     await expect(zoom).toBeVisible();
-    await expect(page.locator('#qr-zoom-label')).toHaveText('Friend Code 1: abcd1234');
+    await expect(page.locator('#qr-zoom-label')).toHaveText('abcd1234');
     await expect(zoom.locator('canvas')).toBeAttached();
 
     await page.waitForTimeout(5);
@@ -736,19 +714,6 @@ test.describe('Showing QR codes', () => {
     await page.locator('#clear-codes').click();
     await expect.poll(() => page.evaluate(() => window.wakeLockReleases)).toBe(1);
   });
-
-  test('downloaded QR file name includes the slot and code', async ({ page }) => {
-    await fillCode(page, 0, 'abcd1234');
-    await page.locator('.qr-display > div.visible').first().waitFor();
-    const downloadPromise = page.waitForEvent('download');
-    await page.locator('.download-button').first().click();
-    const download = await downloadPromise;
-    expect(download.suggestedFilename()).toBe('friend-code-1-abcd1234.png');
-  });
-
-  test('page explains that downloaded QR images can expire', async ({ page }) => {
-    await expect(page.locator('#how-it-works')).toContainText('may stop working');
-  });
 });
 
 // ---------------------------------------------------------------------------
@@ -762,10 +727,8 @@ test.describe('Accessibility and polish', () => {
 
     await fillCode(page, 0, 'abcd1234');
     await page.locator('.qr-display > div.visible').first().waitFor();
-    await expect(page.locator('.download-button').first())
-      .toHaveAttribute('aria-label', 'Download QR code for friend code 1');
     await expect(page.locator('.qr-zoom-trigger').first())
-      .toHaveAttribute('aria-label', 'Enlarge QR code for friend code 1');
+      .toHaveAttribute('aria-label', translate('en', 'card.enlargeLabel', { code: 'abcd1234' }));
   });
 
   test('Buy Me a Coffee image reserves its size without inline styles', async ({ page }) => {
@@ -859,12 +822,12 @@ test.describe('Daily scan mode', () => {
     await page.locator('#start-daily').click();
 
     await expect(page.locator('#daily-scan')).toBeVisible();
-    await expect(page.locator('#daily-label')).toHaveText('Friend Code 1: aaaaaaaa');
+    await expect(page.locator('#daily-label')).toHaveText('aaaaaaaa');
     await expect(page.locator('#daily-scan-progress')).toHaveText('Scanned today: 0 of 3');
     await expect(page.locator('#daily-code canvas')).toBeAttached();
 
     await page.locator('#daily-done').click();
-    await expect(page.locator('#daily-label')).toHaveText('Friend Code 2: bbbbbbbb');
+    await expect(page.locator('#daily-label')).toHaveText('bbbbbbbb');
     await expect(page.locator('#daily-scan-progress')).toHaveText('Scanned today: 1 of 3');
     await expect(card(page, 0)).toHaveClass(/scanned/);
     await expect(card(page, 0).locator('.scan-toggle')).toHaveAttribute('aria-pressed', 'true');
@@ -875,7 +838,7 @@ test.describe('Daily scan mode', () => {
     await fillCodes(page, ['aaaaaaaa', 'bbbbbbbb']);
     await page.locator('#start-daily').click();
     await page.locator('#daily-skip').click();
-    await expect(page.locator('#daily-label')).toHaveText('Friend Code 2: bbbbbbbb');
+    await expect(page.locator('#daily-label')).toHaveText('bbbbbbbb');
     await expect(page.locator('#daily-scan-progress')).toHaveText('Scanned today: 0 of 3');
     await expect(card(page, 0)).not.toHaveClass(/scanned/);
   });
@@ -884,17 +847,18 @@ test.describe('Daily scan mode', () => {
     await fillCodes(page, ['aaaaaaaa']);
     await page.locator('#start-daily').click();
     await page.locator('#daily-skip').click();
-    await expect(page.locator('#daily-label')).toHaveText('Friend Code 1: aaaaaaaa');
+    await expect(page.locator('#daily-label')).toHaveText('aaaaaaaa');
     await expect(page.locator('#daily-status')).toHaveText(STRINGS.en['daily.onlyCode']);
   });
 
-  test('reaching the daily goal shows a note and keeps looping', async ({ page }) => {
+  test('reaching the daily goal keeps looping without an extra note', async ({ page }) => {
     await fillCodes(page, ['aaaaaaaa', 'bbbbbbbb', 'cccccccc', 'dddddddd']);
     await page.locator('#start-daily').click();
     for (let i = 0; i < 3; i++) await page.locator('#daily-done').click();
 
-    await expect(page.locator('#daily-status')).toHaveText(translate('en', 'daily.goalReached', { count: 3 }));
-    await expect(page.locator('#daily-label')).toHaveText('Friend Code 4: dddddddd');
+    await expect(page.locator('#daily-status')).toHaveText('');
+    await expect(page.locator('#daily-scan .progress-pills .pill.filled')).toHaveCount(3);
+    await expect(page.locator('#daily-label')).toHaveText('dddddddd');
     await expect(page.locator('#daily-done')).toBeVisible();
     await expect(page.locator('#daily-scan-progress')).toHaveText('Scanned today: 3 of 3');
   });
@@ -904,21 +868,21 @@ test.describe('Daily scan mode', () => {
     await page.locator('#start-daily').click();
     await page.locator('#daily-done').click();
     await page.locator('#daily-done').click();
-    await expect(page.locator('#daily-label')).toHaveText('Friend Code 1: aaaaaaaa');
+    await expect(page.locator('#daily-label')).toHaveText('aaaaaaaa');
     await expect(page.locator('#daily-status')).toHaveText(STRINGS.en['daily.alreadyScanned']);
     await expect(page.locator('#daily-done')).toBeVisible();
 
     await page.locator('#daily-skip').click();
-    await expect(page.locator('#daily-label')).toHaveText('Friend Code 2: bbbbbbbb');
+    await expect(page.locator('#daily-label')).toHaveText('bbbbbbbb');
     await page.locator('#daily-done').click();
-    await expect(page.locator('#daily-label')).toHaveText('Friend Code 1: aaaaaaaa');
+    await expect(page.locator('#daily-label')).toHaveText('aaaaaaaa');
   });
 
   test('opening after the goal is met still shows a code', async ({ page }) => {
     await fillCodes(page, ['aaaaaaaa', 'bbbbbbbb', 'cccccccc', 'dddddddd']);
     for (let i = 0; i < 3; i++) await card(page, i).locator('.scan-toggle').click();
     await page.locator('#start-daily').click();
-    await expect(page.locator('#daily-label')).toHaveText('Friend Code 4: dddddddd');
+    await expect(page.locator('#daily-label')).toHaveText('dddddddd');
     await expect(page.locator('#daily-done')).toBeVisible();
   });
 
@@ -931,7 +895,7 @@ test.describe('Daily scan mode', () => {
     await fillCodes(page, ['aaaaaaaa', 'bbbbbbbb']);
     await card(page, 0).locator('.scan-toggle').click();
     await page.locator('#start-daily').click();
-    await expect(page.locator('#daily-label')).toHaveText('Friend Code 2: bbbbbbbb');
+    await expect(page.locator('#daily-label')).toHaveText('bbbbbbbb');
     await expect(page.locator('#daily-scan-progress')).toHaveText('Scanned today: 1 of 3');
   });
 
@@ -1074,8 +1038,7 @@ test.describe('Translations', () => {
       await expect(page).toHaveTitle(STRINGS[lang]['page.title']);
       await expect(page.locator('h1')).toHaveText(STRINGS[lang]['header.title']);
       await expect(page.locator('#import-codes')).toHaveText(STRINGS[lang]['actions.scan']);
-      await expect(page.locator('#empty-state li').nth(1)).toHaveText(
-        STRINGS[lang]['empty.scan'].replace(/<\/?strong>/g, ''));
+      await expect(page.locator('#empty-state p')).toHaveText(STRINGS[lang]['empty.intro']);
       await expect(page.locator('#scanner-close')).toHaveAttribute('aria-label', STRINGS[lang]['scanner.close']);
       await expect(page.locator('#language-select')).toHaveValue(lang);
       await context.close();
@@ -1129,15 +1092,14 @@ test.describe('Translations', () => {
     await page.locator('h1').filter({ hasText: STRINGS['pt-BR']['header.title'] }).waitFor();
     await fillCode(page, 0, 'abcd1234');
     const card = page.locator('.qr-display > div.visible').first();
-    await expect(card.locator('.card-label')).toHaveText(translate('pt-BR', 'card.label', { slot: 1, code: 'abcd1234' }));
+    await expect(card.locator('.card-label')).toHaveText('abcd1234');
     await expect(card.locator('.scan-toggle')).toHaveText(STRINGS['pt-BR']['card.markScanned']);
     await expect(page.locator('#daily-progress')).toHaveText(translate('pt-BR', 'daily.progress', { count: 0, goal: 3 }));
-    await expect(page.locator('#refresh-countdown')).toHaveText(translate('pt-BR', 'refresh.countdown', { seconds: 10 }));
     await expect(page.locator('#friend-code-form input').first())
       .toHaveAttribute('placeholder', translate('pt-BR', 'input.placeholder', { slot: 1 }));
 
-    await page.locator('#manual-refresh').click();
-    await expect(page.locator('#toast')).toHaveText(STRINGS['pt-BR']['toast.refreshed']);
+    await page.locator('#export-codes').click();
+    await expect(page.locator('#toast')).toHaveText(STRINGS['pt-BR']['toast.exported']);
 
     await page.locator('#import-codes').click();
     await expect(page.locator('#scanner-title')).toHaveText(translate('pt-BR', 'scanner.title', { slot: 2, total: 6 }));
@@ -1225,7 +1187,7 @@ test.describe('HTML5 best practices and hardening', () => {
     expect(await trigger.getAttribute('title')).toBeNull();
     await expect(trigger.locator('img')).toHaveAttribute('alt', '');
 
-    await page.locator('#manual-refresh').click();
+    await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
     expect(await trigger.getAttribute('title')).toBeNull();
 
     await trigger.click();
@@ -1306,7 +1268,6 @@ test.describe('HTML5 best practices and hardening', () => {
     await page.locator('#import-codes').click();
     await expect(page.locator('#scanner-dialog')).toBeVisible();
     await page.locator('#scanner-close').click();
-    await page.locator('.download-button').first().click();
     expect(await page.evaluate(() => window.cspViolations)).toEqual([]);
     await context.close();
   });
@@ -1494,23 +1455,23 @@ test.describe('Design', () => {
     expect(start.height).toBeGreaterThanOrEqual(44);
   });
 
-  test('refresh now sits in the countdown; clear all sits with the code boxes', async ({ page }) => {
-    await expect(page.locator('#actions #manual-refresh')).toHaveCount(0);
+  test('clear all sits with the code boxes; there is no countdown or refresh button', async ({ page }) => {
     await expect(page.locator('#actions #clear-codes')).toHaveCount(0);
     await expect(page.locator('#codes-header #clear-codes')).toHaveText(STRINGS.en['actions.clear']);
     await expect(page.locator('#codes-title')).toHaveText(STRINGS.en['input.groupLabel']);
     await fillCodes(page, ['aaaaaaaa']);
-    await expect(page.locator('#refresh-status #manual-refresh')).toHaveText(STRINGS.en['actions.refresh']);
-    await expect(page.locator('#refresh-status #refresh-countdown')).toBeVisible();
+    await expect(page.locator('#refresh-countdown, #refresh-status, #manual-refresh')).toHaveCount(0);
   });
 
-  test('only the action descriptions that add information remain', async ({ page }) => {
-    await expect(page.locator('#actions .btn-desc')).toHaveCount(3);
+  test('action buttons carry their own information, with no hints underneath', async ({ page }) => {
+    await expect(page.locator('#actions .btn-desc')).toHaveCount(0);
     await expect(page.locator('#actions button')).toHaveCount(3);
+    await expect(page.locator('#export-codes')).toHaveText(STRINGS.en['actions.export']);
+    await expect(page.locator('#upload-codes')).toHaveText(STRINGS.en['actions.upload']);
   });
 
   // 4. Cards
-  test('card titles are plain text and Mark scanned outranks Download', async ({ page }) => {
+  test('card titles are plain text and cards have no download button', async ({ page }) => {
     await fillCodes(page, ['aaaaaaaa']);
     const card = page.locator('.qr-display > div').first();
     const title = await card.locator('.card-label').evaluate(el => {
@@ -1518,10 +1479,7 @@ test.describe('Design', () => {
       return { background: s.backgroundColor, border: s.borderTopWidth };
     });
     expect(title).toEqual({ background: 'rgba(0, 0, 0, 0)', border: '0px' });
-
-    const bg = (selector) => card.locator(selector).evaluate(el => getComputedStyle(el).backgroundColor);
-    expect(await bg('.download-button')).toBe('rgba(0, 0, 0, 0)');
-    expect(await bg('.scan-toggle')).not.toBe('rgba(0, 0, 0, 0)');
+    await expect(page.locator('.download-button')).toHaveCount(0);
     const toggle = await card.locator('.scan-toggle').boundingBox();
     expect(toggle.height).toBeGreaterThanOrEqual(36);
   });
@@ -1558,5 +1516,53 @@ test.describe('Design', () => {
     const empty = await box(page, '#empty-state');
     const how = await box(page, '#how-it-works');
     expect(how.y - (empty.y + empty.height)).toBeLessThanOrEqual(48);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// 26. Quieter UI (no unmotivated decoration or redundant copy)
+// ---------------------------------------------------------------------------
+test.describe('Quieter UI', () => {
+  const BLUE = 'rgb(37, 99, 235)';
+  async function fillCodes(page, codes) {
+    for (let i = 0; i < codes.length; i++) await fillCode(page, i, codes[i]);
+    await expect(page.locator('.qr-display > div.visible')).toHaveCount(codes.length);
+  }
+
+  test('the empty page says one thing', async ({ page }) => {
+    await expect(page.locator('#empty-state li')).toHaveCount(0);
+    await expect(page.locator('#empty-state p')).toHaveText(STRINGS.en['empty.intro']);
+  });
+
+  test('card titles show codes, not slot numbers, in any order', async ({ page }) => {
+    await fillCodes(page, ['aaaaaaaa', 'bbbbbbbb', 'cccccccc']);
+    await page.locator('.qr-display > div').first().locator('.scan-toggle').click();
+    const titles = await page.locator('.qr-display .card-label').allTextContents();
+    expect(titles.sort()).toEqual(['aaaaaaaa', 'bbbbbbbb', 'cccccccc']);
+  });
+
+  test('cards have no shadow or hover lift; How It Works is not a card', async ({ page }) => {
+    await fillCodes(page, ['aaaaaaaa']);
+    const card = page.locator('.qr-display > div').first();
+    expect(await card.evaluate(el => getComputedStyle(el).boxShadow)).toBe('none');
+    await card.hover();
+    expect(await card.evaluate(el => getComputedStyle(el).boxShadow)).toBe('none');
+    const how = await page.locator('#how-it-works').evaluate(el => {
+      const s = getComputedStyle(el);
+      return { border: s.borderTopWidth, shadow: s.boxShadow, background: s.backgroundColor };
+    });
+    expect(how).toEqual({ border: '0px', shadow: 'none', background: 'rgba(0, 0, 0, 0)' });
+  });
+
+  test('one blue primary button per view', async ({ page }) => {
+    const bluePrimaries = () => page.locator('button:visible').evaluateAll((buttons, blue) =>
+      buttons.filter(b => getComputedStyle(b).backgroundColor === blue).map(b => b.id || b.className), BLUE);
+    expect(await bluePrimaries()).toEqual(['import-codes']);
+    await fillCodes(page, ['aaaaaaaa', 'bbbbbbbb', 'cccccccc']);
+    expect(await bluePrimaries()).toEqual(['start-daily']);
+  });
+
+  test('How It Works lists only the facts a player cannot see on the page', async ({ page }) => {
+    await expect(page.locator('#how-it-works li')).toHaveCount(4);
   });
 });

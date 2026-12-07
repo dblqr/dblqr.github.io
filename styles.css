@@ -35,12 +35,6 @@ h1 {
     align-items: center;
 }
 
-.btn-desc {
-    font-size: 0.7rem;
-    color: #4b5563;
-    margin-top: 4px;
-}
-
 #friend-code-form {
     max-width: 600px;
     margin: 20px auto;
@@ -118,8 +112,6 @@ h1 {
     border: 1px solid #e5e7eb;
 }
 
-.download-button,
-#manual-refresh,
 #export-codes,
 #upload-codes,
 #import-codes,
@@ -135,15 +127,11 @@ h1 {
     transition: background-color 0.2s ease, transform 0.1s ease, box-shadow 0.2s ease;
 }
 
-.download-button:hover,
-#manual-refresh:hover,
 #export-codes:hover,
 #upload-codes:hover {
     background-color: #2d2d4a;
 }
 
-.download-button:active,
-#manual-refresh:active,
 #export-codes:active,
 #upload-codes:active {
     transform: scale(0.97);
@@ -443,14 +431,6 @@ button.btn-primary:active {
 
 /* --- Refresh countdown --- */
 
-#refresh-countdown {
-    text-align: center;
-    margin: 0;
-    font-size: 0.8rem;
-    color: #4b5563;
-    font-variant-numeric: tabular-nums;
-}
-
 /* --- QR image: always black on white with a quiet zone, tap to enlarge --- */
 
 .qr-zoom-trigger,
@@ -466,8 +446,7 @@ button.btn-primary:active {
     cursor: zoom-in;
 }
 
-.qr-zoom-trigger:focus-visible,
-.download-button:focus-visible {
+.qr-zoom-trigger:focus-visible {
     outline: 3px solid #2563eb;
     outline-offset: 2px;
 }
@@ -608,16 +587,12 @@ button.btn-primary:active {
         border-color: #334155;
     }
 
-    .download-button,
-    #manual-refresh,
     #export-codes,
     #upload-codes,
     #scanner-upload-btn {
         background-color: #334155;
     }
 
-    .download-button:hover,
-    #manual-refresh:hover,
     #export-codes:hover,
     #upload-codes:hover,
     #scanner-upload-btn:hover {
@@ -629,10 +604,8 @@ button.btn-primary:active {
         border-color: #f87171;
     }
 
-    .btn-desc,
     #empty-state,
     #how-it-works,
-    #refresh-countdown,
     #scanner-status,
     #scanner-upload-section p {
         color: #94a3b8;
@@ -1124,7 +1097,6 @@ button.btn-primary:active {
 
 /* --- Text-link buttons (Refresh now, Clear all) --- */
 
-#refresh-status #manual-refresh,
 #codes-header #clear-codes {
     margin: 0;
     padding: 2px 4px;
@@ -1144,28 +1116,14 @@ button.btn-primary:active {
     font-size: 0.85rem;
 }
 
-#refresh-status #manual-refresh:hover,
 #codes-header #clear-codes:hover {
     background: none;
     text-decoration-thickness: 2px;
 }
 
-#refresh-status #manual-refresh:focus-visible,
 #codes-header #clear-codes:focus-visible {
     outline: 3px solid #2563eb;
     outline-offset: 2px;
-}
-
-#refresh-status {
-    text-align: center;
-    margin: 4px 0 0;
-    font-size: 0.85rem;
-    color: #4b5563;
-    font-variant-numeric: tabular-nums;
-}
-
-#refresh-status[hidden] {
-    display: none;
 }
 
 /* --- Friend codes: header + grid aligned with the QR grid --- */
@@ -1249,21 +1207,6 @@ button.btn-primary:active {
     border-color: #16a34a;
 }
 
-.qr-display .download-button {
-    margin-top: 6px;
-    padding: 4px 8px;
-    background: none;
-    color: #1d4ed8;
-    font-size: 13px;
-    text-decoration: underline;
-    text-underline-offset: 2px;
-}
-
-.qr-display .download-button:hover {
-    background: none;
-    text-decoration-thickness: 2px;
-}
-
 /* --- Daily view and enlarged QR: CSS-sized so the QR always fits --- */
 
 #daily-code img,
@@ -1331,14 +1274,9 @@ button.btn-primary:active {
         background: #4ade80;
     }
 
-    #refresh-status {
-        color: #94a3b8;
-    }
+    
 
-    #refresh-status #manual-refresh,
-    .qr-display .download-button {
-        color: #93c5fd;
-    }
+    
 
     #codes-header #clear-codes {
         color: #fca5a5;
@@ -1355,7 +1293,79 @@ button.btn-primary:active {
         border-color: #22c55e;
     }
 
-    .qr-display .download-button {
+    
+}
+
+/* ==========================================================================
+   Quieter UI: no unmotivated decoration, one primary action per view
+   ========================================================================== */
+
+/* Cards are separated by spacing; the QR's white quiet zone frames it. No
+   shadow, and no hover lift (only the QR inside is clickable). */
+.qr-display>div,
+.qr-display>div:hover {
+    box-shadow: none;
+}
+
+/* How It Works is plain reading text, not another card. */
+#how-it-works {
+    background: none;
+    border: 0;
+    box-shadow: none;
+    padding: 0 24px;
+}
+
+/* Secondary buttons: Export, Import, and Scan once codes exist. The single
+   blue primary is Scan QR Codes on an empty page, Start daily scans after. */
+#actions #export-codes,
+#actions #upload-codes,
+body.has-codes #actions #import-codes.btn-primary {
+    background: #ffffff;
+    color: #1a1a2e;
+    border: 1px solid #d1d5db;
+    font-weight: 600;
+    box-shadow: none;
+}
+
+#actions #export-codes:hover,
+#actions #upload-codes:hover,
+body.has-codes #actions #import-codes.btn-primary:hover {
+    background: #f3f4f6;
+}
+
+/* Mark scanned: outlined, so the cards don't compete with Start daily scans. */
+.qr-display .scan-toggle {
+    background: none;
+    color: #1d4ed8;
+    border: 1px solid #2563eb;
+}
+
+.qr-display .scan-toggle:hover {
+    background: #eff6ff;
+}
+
+@media (prefers-color-scheme: dark) {
+    #actions #export-codes,
+    #actions #upload-codes,
+    body.has-codes #actions #import-codes.btn-primary {
+        background: transparent;
+        color: #e5e7eb;
+        border-color: #475569;
+    }
+
+    #actions #export-codes:hover,
+    #actions #upload-codes:hover,
+    body.has-codes #actions #import-codes.btn-primary:hover {
+        background: #1e293b;
+    }
+
+    .qr-display .scan-toggle {
         background: none;
+        color: #93c5fd;
+        border-color: #60a5fa;
+    }
+
+    .qr-display .scan-toggle:hover {
+        background: #172554;
     }
 }

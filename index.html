@@ -42,7 +42,7 @@
             </select>
         </div>
         <h1 data-i18n="header.title">Shenron &amp; Porunga QR Generator</h1>
-        <p class="subtitle" data-i18n="header.subtitle">For the Dragon Ball Legends Dragon Ball events · unofficial fan tool</p>
+        <p class="subtitle" data-i18n="header.subtitle">For Dragon Ball Legends' Shenron and Porunga events</p>
 
         <section id="daily-panel" aria-labelledby="daily-panel-title" hidden>
             <h2 id="daily-panel-title" class="visually-hidden" data-i18n="daily.title">Daily scans</h2>
@@ -55,15 +55,12 @@
         <div id="actions">
             <div class="btn-group">
                 <button type="button" id="import-codes" class="btn-primary" data-i18n="actions.scan">Scan QR Codes</button>
-                <span class="btn-desc" data-i18n="actions.scanDesc">Use camera or upload a screenshot</span>
             </div>
             <div class="btn-group">
-                <button type="button" id="export-codes" data-i18n="actions.export">Export Friend Codes</button>
-                <span class="btn-desc" data-i18n="actions.exportDesc">Save codes to a .txt file</span>
+                <button type="button" id="export-codes" data-i18n="actions.export">Export .txt</button>
             </div>
             <div class="btn-group">
-                <button type="button" id="upload-codes" data-i18n="actions.upload">Upload Friend Codes</button>
-                <span class="btn-desc" data-i18n="actions.uploadDesc">Load codes from a .txt file</span>
+                <button type="button" id="upload-codes" data-i18n="actions.upload">Import .txt</button>
             </div>
             <input type="file" id="file-input" accept=".txt" hidden>
         </div>
@@ -76,15 +73,9 @@
             <legend class="visually-hidden" data-i18n="input.groupLabel">Friend codes</legend>
         </fieldset>
 
-        <p id="refresh-status" hidden><span id="refresh-countdown"></span> · <button type="button" id="manual-refresh" class="link-button" data-i18n="actions.refresh">Refresh now</button></p>
 
         <div id="empty-state" hidden>
-            <p data-i18n="empty.intro">No friend codes added yet. Get started:</p>
-            <ul>
-                <li data-i18n="empty.type">Type friend codes into the fields above</li>
-                <li data-i18n-html="empty.scan">Tap <strong>Scan QR Codes</strong> to scan from a friend's screen</li>
-                <li data-i18n-html="empty.upload">Tap <strong>Upload Friend Codes</strong> to load from a .txt file</li>
-            </ul>
+            <p data-i18n="empty.intro">Add a friend code above to make its QR code.</p>
         </div>
 
         <section id="qr-codes" aria-labelledby="qr-heading">
@@ -97,12 +88,10 @@
             <details id="how-details">
                 <summary><h2 id="how-title" data-i18n="how.title">How It Works</h2></summary>
                 <ol>
-                    <li data-i18n="how.step1">Enter up to 6 friend codes by typing them in, scanning QR codes, or uploading a text file.</li>
-                    <li data-i18n="how.step2">The app generates a time-stamped QR code for each friend code that the Shenron and Porunga events can scan in-game.</li>
-                    <li data-i18n-html="how.step3">Each code counts once per day and the event needs 3 a day. Tap <strong>Start daily scans</strong> to step through your codes one at a time; extra codes are spares if one doesn't work. Progress resets with the game at 1:00 AM Pacific time.</li>
-                    <li data-i18n="how.step4">QR codes auto-refresh every 10 seconds to stay valid for the game. Tap a QR code to enlarge it for scanning.</li>
-                    <li data-i18n="how.step5">Share your codes with friends by exporting to a .txt file or letting them scan your screen.</li>
-                    <li data-i18n="how.step6">Downloaded QR images contain the time they were made, so they may stop working after a while. Download a fresh one when you need it.</li>
+                    <li data-i18n="how.step1">Each code counts once per day, and the event needs 3 a day. Extra codes are spares in case one doesn't work.</li>
+                    <li data-i18n-html="how.step2">Tap <strong>Start daily scans</strong> to show your codes one at a time. Scan each one in the game, then tap <strong>Scanned ✓ Next</strong>.</li>
+                    <li data-i18n="how.step3">Progress resets with the game at 1:00 AM Pacific time.</li>
+                    <li data-i18n="how.step4">Tap a QR code to enlarge it.</li>
                 </ol>
             </details>
         </section>
