@@ -1111,9 +1111,9 @@ test.describe('Translations', () => {
 // ---------------------------------------------------------------------------
 test.describe('Offline app', () => {
   test('page links a valid manifest with loadable icons', async ({ page, request }) => {
-    await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', '/manifest.webmanifest');
+    await expect(page.locator('link[rel="manifest"]')).toHaveAttribute('href', /^\/manifest\.webmanifest\?v=[0-9a-f]{10}$/);
     await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', /^#/);
-    await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute('href', /\.png$/);
+    await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute('href', /\.png\?v=[0-9a-f]{10}$/);
 
     const manifest = await (await request.get('/manifest.webmanifest')).json();
     for (const icon of manifest.icons) {
@@ -1564,5 +1564,27 @@ test.describe('Quieter UI', () => {
 
   test('How It Works lists only the facts a player cannot see on the page', async ({ page }) => {
     await expect(page.locator('#how-it-works li')).toHaveCount(4);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// 27. Stale-cache safety
+// ---------------------------------------------------------------------------
+test.describe('Stale-cache safety', () => {
+  test('the page loads exactly the asset versions it links to', async ({ page }) => {
+    const requested = [];
+    page.on('request', r => { if (/\.(js|css)(\?|$)/.test(r.url()) && r.url().includes('localhost')) requested.push(r.url()); });
+    await page.reload();
+    await page.locator('#friend-code-form input').first().waitFor();
+    const linked = await page.evaluate(() => [...document.querySelectorAll('script[src], link[rel="stylesheet"]')]
+      .map(el => el.src || el.href).filter(url => url.includes(location.host)));
+    for (const url of linked) {
+      expect(url).toMatch(/\?v=[0-9a-f]{10}$/);
+      expect(requested).toContain(url);
+    }
+  });
+
+  test('code boxes have no redundant tooltip', async ({ page }) => {
+    expect(await page.locator('#code-1').getAttribute('title')).toBeNull();
   });
 });

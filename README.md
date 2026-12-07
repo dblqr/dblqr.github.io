@@ -343,6 +343,12 @@ browser chrome). The service worker caches the site after the first visit:
   precached, so the scanner also opens offline.
 - Google Tag Manager and Buy Me a Coffee are not cached.
 
+Caches can never mix versions: build.js appends `?v=<content hash>` to every
+local asset link in the built pages, so a new page always loads its own CSS
+and JS; the service worker precaches with `cache: 'reload'` and fetches site
+files with `cache: 'no-cache'` (revalidating instead of trusting the HTTP
+cache); offline lookups ignore the query string.
+
 `SHELL_FILES` must list every file the build deploys; a unit test compares it
 with the `build` script. Bump `CACHE_NAME` when changing sw.js itself. The
 Playwright config blocks service workers (they would bypass route mocks);

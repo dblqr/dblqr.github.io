@@ -482,7 +482,6 @@ function setupFriendForm() {
         input.minLength = 8;
         input.maxLength = 8;
         input.pattern = '[a-zA-Z0-9]{8}';
-        input.title = t('input.title');
         input.setAttribute('autocapitalize', 'off');
         input.setAttribute('autocomplete', 'off');
         input.setAttribute('autocorrect', 'off');

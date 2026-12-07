@@ -705,6 +705,7 @@ assert.deepStrictEqual(languageForPath('/unknown/'), 'en', 'Unknown path is Engl
         'actions.scanDesc', 'actions.exportDesc', 'actions.uploadDesc', 'actions.refresh', 'refresh.countdown',
         'toast.refreshed', 'toast.downloaded', 'card.download', 'card.downloadLabel', 'card.label',
         'daily.goalReached', 'empty.type', 'empty.scan', 'empty.upload', 'how.step5', 'how.step6',
+        'input.title',
     ];
     for (const { code } of LANGUAGES) {
         for (const key of removed) assert.ok(!(key in STRINGS[code]), `${code}: ${key} is removed`);
@@ -807,7 +808,19 @@ for (const { code: lang, path: urlPath } of LANGUAGES) {
     assert.ok(html.includes(`aria-label="${T('scanner.close')}"`), `${lang}: attributes translated in HTML`);
 
     // Assets use root-absolute paths so /ja/ etc. load them correctly
-    assert.ok(html.includes('src="/app.js"') && html.includes('href="/styles.css"'), `${lang}: root-absolute assets`);
+    assert.ok(/src="\/app\.js\?v=/.test(html) && /href="\/styles\.css\?v=/.test(html), `${lang}: root-absolute assets`);
+
+    // Cache busting: every local asset link carries a hash of that file's
+    // content, so a new page can never load stale CSS/JS from the cache.
+    const assetRefs = [...html.matchAll(/(?:src|href)="(\/[^"#]+)"/g)].map(m => m[1]);
+    assert.ok(assetRefs.length >= 10, `${lang}: local asset links found`);
+    for (const ref of assetRefs) {
+        const match = ref.match(/^\/([^?]+)\?v=([0-9a-f]{10})$/);
+        assert.ok(match, `${lang}: ${ref} is versioned`);
+        const expected = require('node:crypto').createHash('sha256')
+            .update(fs.readFileSync(path.join(buildDir, match[1]))).digest('hex').slice(0, 10);
+        assert.strictEqual(match[2], expected, `${lang}: ${ref} version matches the file content`);
+    }
     assert.ok(!/(src|href)="(?!https?:|\/|#|mailto:)[^"]+"/.test(html), `${lang}: no relative asset paths`);
 }
 assert.ok(
@@ -886,8 +899,8 @@ assert.ok(
 
         // Third-party code: only Google Tag Manager, loaded by /analytics.js
         assert.ok(!/<script[^>]+src="https?:/.test(html), `${lang}: no third-party <script src>`);
-        assert.ok(html.includes('<script src="/analytics.js"></script>'), `${lang}: analytics loader script`);
-        assert.ok(html.includes('<script src="/vendor/qrcode.min.js" defer></script>'), `${lang}: QR library is self-hosted`);
+        assert.ok(/<script src="\/analytics\.js\?v=[0-9a-f]{10}"><\/script>/.test(html), `${lang}: analytics loader script`);
+        assert.ok(/<script src="\/vendor\/qrcode\.min\.js\?v=[0-9a-f]{10}" defer><\/script>/.test(html), `${lang}: QR library is self-hosted`);
         assert.ok(!html.includes('html5-qrcode'), `${lang}: camera library is not loaded up front`);
 
         // Accessibility and semantics
@@ -1001,6 +1014,10 @@ console.log('build tests passed.');
     }
 
     assert.ok(!/CDN_FILES/.test(swSource), 'sw.js no longer special-cases CDN files (libraries are self-hosted)');
+    // Never trust a possibly stale HTTP cache: precache fresh copies and
+    // revalidate on every online fetch.
+    assert.ok(/new Request\(url, \{ cache: 'reload' \}\)/.test(swSource), 'sw.js precaches with cache: reload');
+    assert.ok(/fetch\(request, \{ cache: 'no-cache' \}\)/.test(swSource), 'sw.js revalidates site files with cache: no-cache');
 }
 fs.rmSync(buildDir, { recursive: true, force: true });
 

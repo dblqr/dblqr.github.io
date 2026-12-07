@@ -10,6 +10,7 @@
 //
 // Usage: node build.js   (or npm run build)
 
+const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { STRINGS, LANGUAGES } = require('./i18n.js');
@@ -119,6 +120,18 @@ function renderPage(source, lang) {
     return html;
 }
 
+// Append ?v=<content hash> to every local asset link (/app.js, /styles.css,
+// icons, manifest, ...). A deploy changes the hash of every changed file, so
+// a new page can never load stale CSS or JS from a browser or HTTP cache.
+function addAssetVersions(html) {
+    return html.replace(/(\s(?:src|href)=")(\/[^"#?]+)(")/g, (match, before, url, after) => {
+        const file = path.join(__dirname, url);
+        if (!fs.existsSync(file) || !fs.statSync(file).isFile()) return match;
+        const hash = crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex').slice(0, 10);
+        return `${before}${url}?v=${hash}${after}`;
+    });
+}
+
 function sitemap() {
     const alternates = LANGUAGES
         .map(l => `    <xhtml:link rel="alternate" hreflang="${l.code}" href="${SITE_URL}${l.path}"/>`)
@@ -153,7 +166,7 @@ function build(outDir = path.join(__dirname, 'dist')) {
     for (const { code, path: urlPath } of LANGUAGES) {
         const pageDir = path.join(outDir, urlPath);
         fs.mkdirSync(pageDir, { recursive: true });
-        fs.writeFileSync(path.join(pageDir, 'index.html'), renderPage(source, code));
+        fs.writeFileSync(path.join(pageDir, 'index.html'), addAssetVersions(renderPage(source, code)));
     }
     fs.writeFileSync(path.join(outDir, 'sitemap.xml'), sitemap());
 }
