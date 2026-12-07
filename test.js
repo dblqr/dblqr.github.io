@@ -390,7 +390,7 @@ const flush = () => new Promise(resolve => setImmediate(resolve));
     const state = scanner.getState();
     assert.strictEqual(state.currentScanIndex, 6, 'Index is 6 after all scans');
     assert.deepStrictEqual(state.scannedCodes, ['ab12cd34', 'ef56gh78', 'jk90mn12', 'aa11bb22', 'cc33dd44', 'ee55ff66'], 'All codes stored');
-    assert.ok(calls.showToast.some(m => m.includes('All 6')), 'Toast shows completion message');
+    assert.ok(calls.showToast.includes(translate('en', 'scanner.allScanned', { total: 6 })), 'Toast shows completion message');
     assert.strictEqual(calls.generateAllQRCodes, 1, 'generateAllQRCodes called on completion');
 }
 
@@ -502,7 +502,7 @@ const asyncScannerTests = (async () => {
     assert.strictEqual(calls.dialogClose, 0, 'Scanner stays open while empty slots remain');
     assert.strictEqual(scanner.getState().scannedCodes[5], 'ab12cd34', 'Code stored in slot 6');
     assert.strictEqual(scanner.getState().currentScanIndex, 0, 'Moves to the first empty slot');
-    assert.ok(!calls.showToast.some(m => m.includes('All 6')), 'No false completion toast');
+    assert.ok(!calls.showToast.includes(translate('en', 'scanner.allScanned', { total: 6 })), 'No false completion toast');
 }
 
 // Opening the scanner with saved codes starts at the first empty slot
@@ -539,7 +539,7 @@ const asyncScannerTests = (async () => {
         ['aaaaaaaa', 'bbbbbbbb', 'cccccccc', 'dddddddd', 'eeeeeeee', 'ffffffff'],
         'Saved codes kept, scanned codes added'
     );
-    assert.ok(calls.showToast.some(m => m.includes('2 code(s) imported')), 'Completion toast counts scanned codes');
+    assert.ok(calls.showToast.some(m => m.includes(translate('en', 'scanner.imported', { count: 2 }))), 'Completion toast counts scanned codes');
 }
 
 // Navigating to a filled slot shows it will be replaced, and scanning replaces it
@@ -563,7 +563,7 @@ const asyncScannerTests = (async () => {
     scanner.handleDialogClose();
     assert.strictEqual(calls.generateAllQRCodes, 1, 'Results applied once');
     assert.strictEqual(calls.showToast.length, 1, 'Only the completion toast is shown');
-    assert.ok(calls.showToast[0].includes('All 6'), 'Completion toast kept');
+    assert.strictEqual(calls.showToast[0], translate('en', 'scanner.allScanned', { total: 6 }), 'Completion toast kept');
 }
 
 // Partial session: closing applies results once and toasts the count
@@ -575,7 +575,7 @@ const asyncScannerTests = (async () => {
     scanner.closeScanner();
     scanner.handleDialogClose();
     assert.strictEqual(calls.generateAllQRCodes, 1, 'Partial results applied once');
-    assert.deepStrictEqual(calls.showToast, ['1 code(s) imported'], 'Partial import toast shown once');
+    assert.deepStrictEqual(calls.showToast, [translate('en', 'scanner.imported', { count: 1 })], 'Partial import toast shown once');
 }
 
 // Successful scans vibrate; rejected ones do not
@@ -699,8 +699,29 @@ assert.deepStrictEqual(languageForPath('/unknown/'), 'en', 'Unknown path is Engl
     }
 }
 
+// Plain, quiet copy (see the LLM UI smells audit)
+{
+    const removed = [
+        'actions.scanDesc', 'actions.exportDesc', 'actions.uploadDesc', 'actions.refresh', 'refresh.countdown',
+        'toast.refreshed', 'toast.downloaded', 'card.download', 'card.downloadLabel', 'card.label',
+        'daily.goalReached', 'empty.type', 'empty.scan', 'empty.upload', 'how.step5', 'how.step6',
+    ];
+    for (const { code } of LANGUAGES) {
+        for (const key of removed) assert.ok(!(key in STRINGS[code]), `${code}: ${key} is removed`);
+        for (const [key, text] of Object.entries(STRINGS[code])) {
+            assert.ok(!/[!¡！]/.test(text), `${code}.${key} has no exclamation marks`);
+        }
+        const step2 = STRINGS[code]['how.step2'];
+        assert.ok(step2.includes(`<strong>${STRINGS[code]['daily.start']}</strong>`), `${code}: How It Works names the Start button`);
+        assert.ok(step2.includes(`<strong>${STRINGS[code]['daily.done']}</strong>`), `${code}: How It Works names the Scanned button`);
+    }
+    const subtitle = STRINGS.en['header.subtitle'];
+    assert.ok(!/unofficial/i.test(subtitle), 'Subtitle leaves "unofficial" to the title and footer');
+    assert.ok((subtitle.match(/Dragon Ball/g) || []).length === 1, 'Subtitle says "Dragon Ball" once');
+}
+
 // translate interpolates parameters and falls back sensibly
-assert.strictEqual(translate('en', 'card.label', { slot: 2, code: 'abcd1234' }), 'Friend Code 2: abcd1234', 'Interpolation');
+assert.strictEqual(translate('en', 'input.label', { slot: 2 }), 'Friend code 2', 'Interpolation');
 assert.strictEqual(translate('en', 'daily.progress', { count: 0, goal: 3 }), 'Scanned today: 0 of 3', 'Zero is interpolated');
 assert.strictEqual(translate('xx', 'toast.undo'), 'Undo', 'Unknown language falls back to English');
 assert.strictEqual(translate('en', 'no.such.key'), 'no.such.key', 'Unknown key returns the key');
@@ -782,7 +803,7 @@ for (const { code: lang, path: urlPath } of LANGUAGES) {
     // Static text is translated in the HTML itself (indexable without JS)
     assert.ok(html.includes(`>${T('header.title')}</h1>`), `${lang}: h1 translated in HTML`);
     assert.ok(html.includes(`>${T('actions.scan')}</button>`), `${lang}: buttons translated in HTML`);
-    assert.ok(html.includes(`>${STRINGS[lang]['empty.scan']}</li>`), `${lang}: markup strings inserted as HTML`);
+    assert.ok(html.includes(`>${STRINGS[lang]['how.step2']}</li>`), `${lang}: markup strings inserted as HTML`);
     assert.ok(html.includes(`aria-label="${T('scanner.close')}"`), `${lang}: attributes translated in HTML`);
 
     // Assets use root-absolute paths so /ja/ etc. load them correctly
