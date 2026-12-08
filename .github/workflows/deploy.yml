@@ -66,6 +66,9 @@ jobs:
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # ratchet:actions/upload-pages-artifact@v5
         with:
           path: 'dist'
+          # One artifact per attempt: a re-run otherwise finds the earlier
+          # attempt's "github-pages" artifact too and deploy-pages refuses.
+          name: github-pages-${{ github.run_attempt }}
 
       - name: Fail when build output is missing
         if: steps.check-dist.outputs.exists == 'false'
@@ -76,3 +79,5 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # ratchet:actions/deploy-pages@v5
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
